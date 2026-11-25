@@ -1,0 +1,10 @@
+pandas        # tables and data manipulation
+numpy         # numeric arrays (K-Means from scratch later)
+matplotlib    # plots
+seaborn       # nicer statistical plots
+scikit-learn  # reference models to compare against
+streamlit     # the dashboard
+jupyter       # notebooks for EDA
+Flask         # for the API
+xgboost       # for the XGBoost model
+uvicorn       # for running the API
