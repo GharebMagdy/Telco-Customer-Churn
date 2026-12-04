@@ -8,3 +8,4 @@ jupyter       # notebooks for EDA
 Flask         # for the API
 xgboost       # for the XGBoost model
 uvicorn       # for running the API
+joblib        # for loading the trained model

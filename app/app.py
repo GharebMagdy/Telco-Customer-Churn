@@ -1,49 +1,43 @@
-from flask import Flask, request, jsonify
-import joblib
+import json
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.append(str(ROOT))          # عشان joblib يلاقي src.features وهو بيحمّل الموديل
+
+import joblib
 import pandas as pd
+from flask import Flask, jsonify, request
+
+from src.features import ChurnFeatures  # noqa: F401  (لازم يتعمله import)
 
 app = Flask(__name__)
 
-def load_model():
-    model_path = Path(__file__).parent.parent / 'model' / 'random_forest_model.joblib'
-    model = joblib.load(model_path)
-    return model
+# بنحمّل الموديل مرة واحدة عند تشغيل السيرفر، مش مع كل request
+MODEL = joblib.load(ROOT / "model" / "churn_pipeline.joblib")
+THRESHOLD = json.loads((ROOT / "model" / "metadata.json").read_text())["threshold"]
 
-def extract_data(data):
-    df = pd.DataFrame({
-        "gender": [data.get('gender')],
-        "SeniorCitizen": [data.get('SeniorCitizen')],
-        "Partner": [data.get('Partner')],
-        "Dependents": [data.get('Dependents')],
-        "tenure": [data.get('tenure')],
-        "PhoneService": [data.get('PhoneService')],
-        "MultipleLines": [data.get('MultipleLines')],
-        "InternetService": [data.get('InternetService')],
-        "OnlineSecurity": [data.get('OnlineSecurity')],
-        "OnlineBackup": [data.get('OnlineBackup')],
-        "DeviceProtection": [data.get('DeviceProtection')],
-        "TechSupport": [data.get('TechSupport')],
-        "StreamingTV": [data.get('StreamingTV')],
-        "StreamingMovies": [data.get('StreamingMovies')],
-        "Contract": [data.get('Contract')],
-        "PaperlessBilling": [data.get('PaperlessBilling')],
-        "PaymentMethod": [data.get('PaymentMethod')],
-        "MonthlyCharges": [data.get('MonthlyCharges')],
-        "TotalCharges": [data.get('TotalCharges')]
-    })
-    return df
+REQUIRED = ["gender", "SeniorCitizen", "Partner", "Dependents", "tenure", "PhoneService",
+            "MultipleLines", "InternetService", "OnlineSecurity", "OnlineBackup",
+            "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies",
+            "Contract", "PaperlessBilling", "PaymentMethod", "MonthlyCharges", "TotalCharges"]
 
-@app.route('/predict', methods=['POST'])
+
+@app.route("/predict", methods=["POST"])
 def predict():
-    data = request.get_json()
-    df = extract_data(data)
-    model = load_model()
-    result = model.predict(df)
-    if result[0] == 1:
-        return jsonify({"prediction": "The customer is likely to churn."})  
-    else:
-        return jsonify({"prediction": "The customer is not likely to churn."})
+    data = request.get_json(silent=True) or {}
+    missing = [c for c in REQUIRED if c not in data]
+    if missing:
+        return jsonify({"error": "missing fields", "fields": missing}), 400
 
-if __name__ == '__main__':
+    df = pd.DataFrame([{c: data[c] for c in REQUIRED}])
+    proba = float(MODEL.predict_proba(df)[0, 1])
+    return jsonify({
+        "churn_probability": round(proba, 3),
+        "will_churn": proba >= THRESHOLD,
+        "threshold": round(THRESHOLD, 2),
+    })
+
+
+if __name__ == "__main__":
     app.run(port=5002, debug=True)

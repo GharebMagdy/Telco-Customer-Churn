@@ -1,0 +1,23 @@
+{
+  "best_model": "XGBoost",
+  "threshold": 0.3339768648147583,
+  "cv": {
+    "LogisticRegression": {
+      "roc_auc": 0.8466473975828263,
+      "pr_auc": 0.6584131735483245
+    },
+    "RandomForest": {
+      "roc_auc": 0.8468750227261526,
+      "pr_auc": 0.6579425588196193
+    },
+    "XGBoost": {
+      "roc_auc": 0.845704656174524,
+      "pr_auc": 0.659412105611091
+    }
+  },
+  "test": {
+    "roc_auc": 0.8450812472551602,
+    "pr_auc": 0.6631220604485628
+  },
+  "profit_threshold": 0.07
+}
